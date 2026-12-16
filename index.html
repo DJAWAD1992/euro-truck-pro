@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -7,55 +6,66 @@
 <title>EURO TRUCK PRO</title>
 
 <style>
+* {
+    box-sizing: border-box;
+}
+
 body {
     margin: 0;
     overflow: hidden;
-    background: #87ceeb;
     font-family: Arial, sans-serif;
+    background: #87ceeb;
 }
 
-#menu {
+canvas {
+    display: block;
+}
+
+#hud {
     position: absolute;
     top: 10px;
     left: 10px;
+    background: #111d;
     color: white;
-    background: #111c;
     padding: 12px;
     border-radius: 10px;
-    z-index: 10;
+    font-size: 14px;
+    z-index: 5;
 }
 
-#menu h2 {
+#hud h3 {
     margin: 0 0 8px;
     color: orange;
 }
 
 #controls {
     position: absolute;
-    bottom: 25px;
+    bottom: 20px;
     width: 100%;
     display: flex;
     justify-content: space-around;
-    z-index: 10;
+    z-index: 5;
 }
 
 button {
-    background: #222c;
+    background: #222d;
     color: white;
     border: 2px solid orange;
     border-radius: 12px;
-    font-size: 24px;
-    padding: 15px 22px;
+    padding: 14px 20px;
+    font-size: 23px;
+    touch-action: none;
 }
 </style>
 </head>
 
 <body>
 
-<div id="menu">
-<h2>EURO TRUCK PRO</h2>
-<p>Simulation de camion 3D</p>
+<div id="hud">
+<h3>EURO TRUCK PRO</h3>
+<p>Simulation 3D</p>
 <p id="speed">Vitesse : 0 km/h</p>
+<p id="gear">Rapport : N</p>
 </div>
 
 <div id="controls">
@@ -69,374 +79,551 @@ button {
 
 <script>
 const scene = new THREE.Scene();
+
 scene.background = new THREE.Color(0x87ceeb);
 
+scene.fog = new THREE.Fog(
+    0x87ceeb,
+    100,
+    450
+);
+
 const camera = new THREE.PerspectiveCamera(
-    75,
+    70,
     window.innerWidth / window.innerHeight,
     0.1,
     1000
 );
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({
+    antialias: true
+});
+
+renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+);
+
+renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, 1.5)
+);
+
+renderer.setClearColor(0x87ceeb);
+
 document.body.appendChild(renderer.domElement);
 
-const sunlight = new THREE.DirectionalLight(0xffffff, 1.2);
-sunlight.position.set(30, 50, 30);
-scene.add(sunlight);
-
-scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-
-const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(500, 500),
-    new THREE.MeshLambertMaterial({ color: 0x36833a })
+scene.add(
+    new THREE.HemisphereLight(
+        0xffffff,
+        0x557755,
+        2
+    )
 );
+
+const sun = new THREE.DirectionalLight(
+    0xffffff,
+    2
+);
+
+sun.position.set(50, 100, 50);
+
+scene.add(sun);
+
+
+// SOL ET CAMPAGNE
+const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(1000, 1000),
+    new THREE.MeshLambertMaterial({ color: 0x559344 })
+);
+
 ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.1;
+ground.position.set(0, -0.2, -300);
 scene.add(ground);
 
 // ROUTE
 const road = new THREE.Mesh(
-    new THREE.PlaneGeometry(14, 500),
-    new THREE.MeshLambertMaterial({ color: 0x303030 })
+    new THREE.PlaneGeometry(16, 1000),
+    new THREE.MeshLambertMaterial({ color: 0x303238 })
 );
+
 road.rotation.x = -Math.PI / 2;
-road.position.y = 0.02;
+road.position.set(0, 0, -300);
 scene.add(road);
 
-// LIGNES DE LA ROUTE
-for (let i = -240; i < 250; i += 12) {
+// BORDS BLANCS
+for (let x of [-7.5, 7.5]) {
     const line = new THREE.Mesh(
-        new THREE.BoxGeometry(0.25, 0.04, 5),
+        new THREE.BoxGeometry(0.2, 0.05, 1000),
         new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
-    line.position.set(0, 0.08, i);
+
+    line.position.set(x, 0.04, -300);
     scene.add(line);
 }
 
-// DECOR REALISTE : VILLE ET CAMPAGNE
+// LIGNES CENTRALES
+const stripes = [];
+
+for (let i = 0; i < 60; i++) {
+    const stripe = new THREE.Mesh(
+        new THREE.BoxGeometry(0.25, 0.05, 6),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+
+    stripe.position.set(0, 0.06, -i * 16);
+    scene.add(stripe);
+    stripes.push(stripe);
+}
 
 // ARBRES
-for (let i = 0; i < 100; i++) {
+const trees = [];
+
+function makeTree(x, z) {
     const tree = new THREE.Group();
 
     const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.3, 0.4, 3, 8),
-        new THREE.MeshLambertMaterial({ color: 0x654321 })
+        new THREE.CylinderGeometry(0.25, 0.4, 3, 8),
+        new THREE.MeshLambertMaterial({ color: 0x704321 })
     );
+
     trunk.position.y = 1.5;
     tree.add(trunk);
 
     const leaves = new THREE.Mesh(
-        new THREE.SphereGeometry(2, 10, 10),
+        new THREE.SphereGeometry(2.2, 8, 8),
         new THREE.MeshLambertMaterial({ color: 0x176b25 })
     );
+
     leaves.position.y = 4;
     tree.add(leaves);
 
-    tree.position.set(
-        i % 2 === 0 ? -12 - Math.random() * 20 : 12 + Math.random() * 20,
-        0,
-        -i * 15
-    );
-
+    tree.position.set(x, 0, z);
     scene.add(tree);
+    trees.push(tree);
 }
+
+for (let i = 0; i < 45; i++) {
+    makeTree(-12 - Math.random() * 15, -i * 22);
+    makeTree(12 + Math.random() * 15, -i * 22);
+}
+
 
 // MAISONS ET BATIMENTS
-for (let i = 0; i < 50; i++) {
+const houses = [];
+
+function makeHouse(x, z) {
     const house = new THREE.Group();
 
+    const colors = [
+        0xc9b59a,
+        0xaaaaaa,
+        0xd9d0bc,
+        0xeeeeee
+    ];
+
+    // BATIMENT
     const building = new THREE.Mesh(
-        new THREE.BoxGeometry(8, 6 + Math.random() * 10, 8),
+        new THREE.BoxGeometry(8, 6, 8),
         new THREE.MeshLambertMaterial({
-            color: [0xc9b59a, 0xaaaaaa, 0xd9d0bc, 0xeeeeee][Math.floor(Math.random() * 4)]
+            color: colors[Math.floor(Math.random() * colors.length)]
         })
     );
 
-    building.position.y = 4;
+    building.position.y = 3;
     house.add(building);
-
-    const roof = new THREE.Mesh(
-        new THREE.ConeGeometry(6, 4, 4),
-        new THREE.MeshLambertMaterial({ color: 0x8b2929 })
-    );
-
-    roof.position.y = 10;
-    roof.rotation.y = Math.PI / 4;
-    house.add(roof);
-
-    house.position.set(
-        i % 2 === 0 ? -25 : 25,
-        0,
-        -i * 35
-    );
-
-    scene.add(house);
-}
-
-// MONTAGNES AU LOIN
-for (let i = 0; i < 30; i++) {
-    const mountain = new THREE.Mesh(
-        new THREE.ConeGeometry(25 + Math.random() * 20, 40 + Math.random() * 30, 6),
-        new THREE.MeshLambertMaterial({ color: 0x667766 })
-    );
-
-    mountain.position.set(
-        i % 2 === 0 ? -100 : 100,
-        15,
-        -i * 50
-    );
-
-    scene.add(mountain);
-}
-
-// SOLEIL
-const sun = new THREE.Mesh(
-    new THREE.SphereGeometry(8, 20, 20),
-    new THREE.MeshBasicMaterial({ color: 0xffdd66 })
-);
-
-sun.position.set(100, 80, -200);
-scene.add(sun);
-
-// EURO TRUCK PRO - TRAFIC ROUTIER
-
-const traffic = [];
-
-for (let i = 0; i < 15; i++) {
-    const car = new THREE.Group();
-
-    // CARROSSERIE
-    const body = new THREE.Mesh(
-        new THREE.BoxGeometry(2, 1, 4),
-        new THREE.MeshLambertMaterial({
-            color: [0xff0000, 0x0000ff, 0xffffff, 0xffff00][i % 4]
-        })
-    );
-
-    body.position.y = 1;
-    car.add(body);
 
     // TOIT
     const roof = new THREE.Mesh(
-        new THREE.BoxGeometry(1.5, 0.8, 2),
-        new THREE.MeshLambertMaterial({ color: 0x333333 })
+        new THREE.ConeGeometry(6, 4, 4),
+        new THREE.MeshLambertMaterial({
+            color: 0x8b2929
+        })
     );
 
-    roof.position.y = 1.8;
-    car.add(roof);
+    roof.position.y = 8;
+    roof.rotation.y = Math.PI / 4;
+    house.add(roof);
 
-    // ROUES DES VOITURES
-    for (let x of [-1.1, 1.1]) {
-        for (let z of [-1.3, 1.3]) {
-            const wheel = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.4, 0.4, 0.3, 12),
-                new THREE.MeshLambertMaterial({ color: 0x111111 })
-            );
+    // PORTE
+    const door = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 2, 0.1),
+        new THREE.MeshLambertMaterial({
+            color: 0x553311
+        })
+    );
 
-            wheel.rotation.z = Math.PI / 2;
-            wheel.position.set(x, 0.4, z);
-            car.add(wheel);
-        }
+    door.position.set(0, 1, 4.05);
+    house.add(door);
+
+    // FENETRES
+    for (let x of [-2, 2]) {
+        const window1 = new THREE.Mesh(
+            new THREE.BoxGeometry(1.5, 1.5, 0.1),
+            new THREE.MeshBasicMaterial({
+                color: 0x80dfff
+            })
+        );
+
+        window1.position.set(x, 4, 4.05);
+        house.add(window1);
     }
 
-    car.position.set(
-        i % 2 === 0 ? -4 : 4,
-        0,
-        -30 - i * 40
-    );
-
-    scene.add(car);
-    traffic.push(car);
+    house.position.set(x, 0, z);
+    scene.add(house);
+    houses.push(house);
 }
 
-// MOUVEMENT DU TRAFIC
-function moveTraffic() {
-    traffic.forEach(car => {
-        car.position.z += 0.3;
-
-        if (car.position.z > truck.position.z + 20) {
-            car.position.z = truck.position.z - 500;
-        }
-    });
+// VILLAGE
+for (let i = 0; i < 20; i++) {
+    makeHouse(-35, -i * 55);
+    makeHouse(35, -i * 55);
 }
 
-// CAMION
+
+ // CAMION 3D EURO TRUCK PRO
+
 const truck = new THREE.Group();
 
-// CHASSIS
+// Chassis
 const chassis = new THREE.Mesh(
-    new THREE.BoxGeometry(3, 1, 6),
-    new THREE.MeshLambertMaterial({ color: 0x222222 })
+  new THREE.BoxGeometry(2.4, 0.5, 5.2),
+  new THREE.MeshStandardMaterial({color: 0x222222})
 );
 chassis.position.y = 1;
 truck.add(chassis);
 
-// CABINE
+// Cabine
 const cabin = new THREE.Mesh(
-    new THREE.BoxGeometry(2.8, 2.5, 2.5),
-    new THREE.MeshLambertMaterial({ color: 0xff2200 })
+  new THREE.BoxGeometry(2.3, 2.2, 2),
+  new THREE.MeshStandardMaterial({
+    color: 0x1565c0,
+    metalness: 0.4,
+    roughness: 0.3
+  })
 );
-cabin.position.set(0, 2.3, 1.5);
+cabin.position.set(0, 2.1, 1.4);
 truck.add(cabin);
 
-// PARE-BRISE
-const glass = new THREE.Mesh(
-    new THREE.BoxGeometry(2.4, 0.9, 0.08),
-    new THREE.MeshLambertMaterial({
-        color: 0x80dfff,
-        transparent: true,
-        opacity: 0.8
-    })
+// Pare-brise
+const windshield = new THREE.Mesh(
+  new THREE.BoxGeometry(1.9, 0.8, 0.08),
+  new THREE.MeshStandardMaterial({
+    color: 0x88ccff,
+    transparent: true,
+    opacity: 0.8
+  })
 );
-glass.position.set(0, 2.8, 2.78);
-truck.add(glass);
+windshield.position.set(0, 2.7, 2.42);
+truck.add(windshield);
 
-// EURO TRUCK PRO - DETAILS DU CAMION
-
-// PARE-CHOCS AVANT
-const bumper = new THREE.Mesh(
-    new THREE.BoxGeometry(3, 0.4, 0.3),
-    new THREE.MeshLambertMaterial({ color: 0xcccccc })
-);
-bumper.position.set(0, 0.8, 2.9);
-truck.add(bumper);
-
-// PHARES
-for (let x of [-1, 1]) {
-    const headlight = new THREE.Mesh(
-        new THREE.BoxGeometry(0.5, 0.4, 0.15),
-        new THREE.MeshBasicMaterial({ color: 0xffffaa })
-    );
-    headlight.position.set(x, 1.2, 2.95);
-    truck.add(headlight);
-}
-
-// RETROVISEURS
-for (let x of [-1.8, 1.8]) {
-    const mirrorArm = new THREE.Mesh(
-        new THREE.BoxGeometry(0.1, 0.1, 0.8),
-        new THREE.MeshLambertMaterial({ color: 0x222222 })
-    );
-    mirrorArm.position.set(x, 2.5, 2);
-    truck.add(mirrorArm);
-
-    const mirror = new THREE.Mesh(
-        new THREE.BoxGeometry(0.4, 0.6, 0.2),
-        new THREE.MeshLambertMaterial({ color: 0x111111 })
-    );
-    mirror.position.set(x, 2.7, 2.3);
-    truck.add(mirror);
-}
-
-// COCKPIT INTERIEUR
-const dashboard = new THREE.Mesh(
-    new THREE.BoxGeometry(2.2, 0.3, 0.6),
-    new THREE.MeshLambertMaterial({ color: 0x222222 })
-);
-dashboard.position.set(0, 2, 2.1);
-truck.add(dashboard);
-
-// SIEGE CONDUCTEUR
-const seat = new THREE.Mesh(
-    new THREE.BoxGeometry(0.8, 1, 0.8),
-    new THREE.MeshLambertMaterial({ color: 0x333333 })
-);
-seat.position.set(-0.7, 1.8, 0.5);
-truck.add(seat);
-
-// VOLANT
-const steeringWheel = new THREE.Mesh(
-    new THREE.TorusGeometry(0.35, 0.07, 8, 20),
-    new THREE.MeshLambertMaterial({ color: 0x111111 })
-);
-steeringWheel.position.set(-0.7, 2.1, 1.8);
-steeringWheel.rotation.x = Math.PI / 2;
-truck.add(steeringWheel);
-
-// GRILLE AVANT
+// Calandre
 const grille = new THREE.Mesh(
-    new THREE.BoxGeometry(1.2, 0.5, 0.1),
-    new THREE.MeshLambertMaterial({ color: 0x555555 })
+  new THREE.BoxGeometry(1.1, 0.7, 0.1),
+  new THREE.MeshStandardMaterial({color: 0x111111})
 );
-grille.position.set(0, 1.5, 2.95);
-truck.add(grille;
+grille.position.set(0, 1.7, 2.45);
+truck.add(grille);
 
-// FIN DES DETAILS
-
-// ROUES
-for (let x of [-1.6, 1.6]) {
-    for (let z of [-2, 0, 2]) {
-        const wheel = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.65, 0.65, 0.45, 20),
-            new THREE.MeshLambertMaterial({ color: 0x111111 })
-        );
-        wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(x, 0.65, z);
-        truck.add(wheel);
-    }
+// Phares
+for (let x of [-0.8, 0.8]) {
+  const phare = new THREE.Mesh(
+    new THREE.BoxGeometry(0.4, 0.3, 0.15),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffcc,
+      emissive: 0xffffaa
+    })
+  );
+  phare.position.set(x, 1.6, 2.45);
+  truck.add(phare);
 }
 
-truck.position.set(0, 0, 5);
+// Roues
+for (let x of [-1.3, 1.3]) {
+  for (let z of [-1.7, 0.8]) {
+    const roue = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.65, 0.65, 0.4, 24),
+      new THREE.MeshStandardMaterial({color: 0x111111})
+    );
+    roue.rotation.z = Math.PI / 2;
+    roue.position.set(x, 0.7, z);
+    truck.add(roue);
+  }
+}
+
+// Retroviseurs
+for (let x of [-1.4, 1.4]) {
+  const retro = new THREE.Mesh(
+    new THREE.BoxGeometry(0.25, 0.4, 0.3),
+    new THREE.MeshStandardMaterial({color: 0x111111})
+  );
+  retro.position.set(x, 2.2, 2);
+  truck.add(retro);
+}
+
+// Position du camion
+truck.position.set(0, 0, 0);
 scene.add(truck);
 
-camera.position.set(0, 6, 14);
-camera.lookAt(truck.position);
 
-// COMMANDES
+ // TRAFIC ROUTIER
+
+const traffic = [];
+
+function createTrafficCar(x, z, color) {
+  const car = new THREE.Group();
+
+  // Corps de la voiture
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(1.5, 0.8, 2.5),
+    new THREE.MeshStandardMaterial({color: color})
+  );
+  body.position.y = 0.8;
+  car.add(body);
+
+  // Vitres
+  const windows = new THREE.Mesh(
+    new THREE.BoxGeometry(1.2, 0.4, 1.5),
+    new THREE.MeshStandardMaterial({
+      color: 0x99ddff,
+      transparent: true,
+      opacity: 0.7
+    })
+  );
+  windows.position.set(0, 1.3, 0);
+  car.add(windows);
+
+  // Roues
+  for (let wx of [-0.8, 0.8]) {
+    for (let wz of [-0.8, 0.8]) {
+      const wheel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.3, 0.3, 0.2, 16),
+        new THREE.MeshStandardMaterial({color: 0x111111})
+      );
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(wx, 0.3, wz);
+      car.add(wheel);
+    }
+  }
+
+  car.position.set(x, 0, z);
+  scene.add(car);
+  traffic.push(car);
+}
+
+// Voitures sur la route
+createTrafficCar(-4, -15, 0xff0000);
+createTrafficCar(4, -30, 0xffffff);
+createTrafficCar(-4, -45, 0x00aa00);
+createTrafficCar(4, -60, 0xffff00);
+createTrafficCar(-4, -75, 0x0088ff);
+
+
+ // COMMANDES DU CAMION
+
 let speed = 0;
 let steering = 0;
-let accelerating = false;
-let braking = false;
-let lefting = false;
-let righting = false;
+let maxSpeed = 0.8;
 
-document.getElementById("gas").ontouchstart = () => accelerating = true;
-document.getElementById("gas").ontouchend = () => accelerating = false;
+const keys = {};
 
-document.getElementById("brake").ontouchstart = () => braking = true;
-document.getElementById("brake").ontouchend = () => braking = false;
+window.addEventListener("keydown", function(e) {
+  keys[e.key] = true;
+});
 
-document.getElementById("left").ontouchstart = () => lefting = true;
-document.getElementById("left").ontouchend = () => lefting = false;
+window.addEventListener("keyup", function(e) {
+  keys[e.key] = false;
+});
 
-document.getElementById("right").ontouchstart = () => righting = true;
-document.getElementById("right").ontouchend = () => righting = false;
+// Boutons tactiles
+function driveForward() {
+  speed = maxSpeed;
+}
+
+function driveBackward() {
+  speed = -0.4;
+}
+
+function stopTruck() {
+  speed = 0;
+}
+
+function turnLeft() {
+  steering = 0.04;
+}
+
+function turnRight() {
+  steering = -0.04;
+}
+
+function straightenTruck() {
+  steering = 0;
+}
+
+// Déplacement du camion
+function updateTruck() {
+  if (keys["ArrowUp"]) speed = maxSpeed;
+  if (keys["ArrowDown"]) speed = -0.4;
+
+  if (!keys["ArrowUp"] && !keys["ArrowDown"]) {
+    speed *= 0.95;
+  }
+
+  if (keys["ArrowLeft"]) steering = 0.04;
+  if (keys["ArrowRight"]) steering = -0.04;
+
+  truck.rotation.y += steering * speed;
+  truck.position.x += Math.sin(truck.rotation.y) * speed;
+  truck.position.z += Math.cos(truck.rotation.y) * speed;
+
+  steering *= 0.9;
+}
+
+
+ // ANIMATION DU JEU EURO TRUCK PRO
 
 function animate() {
-    requestAnimationFrame(animate);
+  requestAnimationFrame(animate);
 
-    if (accelerating) speed += 0.02;
-    if (braking) speed -= 0.05;
+  // Déplacement du camion
+  updateTruck();
 
-    speed = Math.max(0, Math.min(speed, 1.5));
+  // Caméra qui suit le camion
+  camera.position.x = truck.position.x;
+  camera.position.y = truck.position.y + 7;
+  camera.position.z = truck.position.z + 12;
 
-    if (lefting) truck.position.x -= speed * 0.04;
-    if (righting) truck.position.x += speed * 0.04;
+  camera.lookAt(
+    truck.position.x,
+    truck.position.y + 1,
+    truck.position.z
+  );
 
-    truck.position.z -= speed;
+  // Animation du trafic
+  traffic.forEach(function(car) {
+    car.position.z += 0.08;
 
-    camera.position.z = truck.position.z + 12;
-    camera.position.x = truck.position.x;
-    camera.lookAt(truck.position);
+    if (car.position.z > 20) {
+      car.position.z = -100;
+    }
+  });
 
-    document.getElementById("speed").innerText =
-        "Vitesse : " + Math.round(speed * 100) + " km/h";
-
-    renderer.render(scene, camera);
+  // Affichage
+  renderer.render(scene, camera);
 }
-moveTraffic();
+
+// Adaptation à l'écran
+window.addEventListener("resize", function() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Lancement du jeu
 animate();
 
-window.onresize = () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+
+<!-- COMMANDES TACTILES -->
+
+<div id="controls">
+  <button ontouchstart="driveForward()" ontouchend="stopTruck()" onclick="driveForward()">⬆️ AVANCER</button>
+
+  <button ontouchstart="driveBackward()" ontouchend="stopTruck()" onclick="driveBackward()">⬇️ RECULER</button>
+
+  <button ontouchstart="turnLeft()" ontouchend="straightenTruck()" onclick="turnLeft()">⬅️ GAUCHE</button>
+
+  <button ontouchstart="turnRight()" ontouchend="straightenTruck()" onclick="turnRight()">➡️ DROITE</button>
+
+  <button onclick="stopTruck()">🛑 FREIN</button>
+</div>
+
+<style>
+#controls {
+  position: fixed;
+  bottom: 20px;
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  z-index: 1000;
+}
+
+#controls button {
+  background: #111;
+  color: white;
+  border: 2px solid #00aaff;
+  border-radius: 12px;
+  padding: 15px;
+  font-size: 16px;
+  margin: 5px;
+}
+</style>
+
+
+<!-- TABLEAU DE BORD -->
+
+<div id="dashboard">
+  <div class="game-title">EURO TRUCK PRO</div>
+  <div class="speed-box">
+    <span id="speedValue">0</span>
+    <span>KM/H</span>
+  </div>
+  <div id="gear">VITESSE : N</div>
+</div>
+
+<style>
+#dashboard {
+  position: fixed;
+  top: 15px;
+  left: 15px;
+  z-index: 1000;
+  color: white;
+  font-family: Arial, sans-serif;
+  background: rgba(0,0,0,0.75);
+  padding: 12px;
+  border: 2px solid #00aaff;
+  border-radius: 12px;
+}
+
+.game-title {
+  color: #00ccff;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+.speed-box {
+  font-size: 28px;
+  font-weight: bold;
+  margin-top: 8px;
+}
+
+.speed-box span:last-child {
+  font-size: 12px;
+}
+
+#gear {
+  font-size: 13px;
+  margin-top: 5px;
+}
+</style>
+
+<script>
+function updateDashboard() {
+  const value = Math.round(Math.abs(speed) * 100);
+  document.getElementById("speedValue").textContent = value;
+  document.getElementById("gear").textContent =
+    speed > 0.01 ? "VITESSE : D" :
+    speed < -0.01 ? "VITESSE : R" : "VITESSE : N";
+}
+
+const oldAnimate = animate;
+animate = function() {
+  updateDashboard();
+  oldAnimate();
 };
 </script>
+
+<!-- FIN DE LA NEUVIEME PARTIE -->
 
 </body>
 </html>

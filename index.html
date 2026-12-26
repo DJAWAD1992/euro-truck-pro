@@ -3,145 +3,124 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EURO TRUCK PRO 3D</title>
+<title>EURO TRUCK PRO - 3D Explorer</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;overflow:hidden;background:#8bc9ef;font-family:Arial,sans-serif}
-#game{width:100%;height:100%;display:block}
-#hud{position:fixed;top:10px;left:10px;z-index:5;background:#101820e8;color:#fff;border:2px solid #00cfff;border-radius:10px;padding:10px 13px}
-#hud strong{color:#00cfff;font-size:17px}
-#speed{font-size:25px;font-weight:bold;margin-top:4px}
-#gear{font-size:12px}
-#help{position:fixed;top:10px;right:10px;z-index:5;background:#101820d9;color:white;padding:9px;border-radius:8px;font-size:11px;max-width:155px}
-#controls{position:fixed;bottom:15px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;z-index:6;pointer-events:none}
-.group{display:flex;gap:9px;pointer-events:auto}
-button{width:58px;height:58px;border-radius:13px;border:2px solid #00cfff;background:#101820e8;color:#fff;font-size:24px;font-weight:bold;touch-action:none}
-button:active{background:#007c99}
-#note{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);z-index:5;color:#fff;background:#101820cc;padding:7px 10px;border-radius:8px;font-size:11px;white-space:nowrap}
+html,body,#game{width:100%;height:100%;overflow:hidden;background:#8fc9ed;font-family:Arial,sans-serif}
+#game canvas{display:block}
+#hud{position:fixed;z-index:5;top:10px;left:10px;background:#101820e8;color:white;border:2px solid #00cfff;border-radius:10px;padding:10px 13px}
+#hud b{color:#00cfff;font-size:17px}#speed{font-size:24px;font-weight:bold;margin-top:4px}
+#help{position:fixed;z-index:5;right:10px;top:10px;background:#101820dd;color:white;padding:9px;border-radius:8px;font-size:11px;max-width:160px;line-height:1.5}
+#controls{position:fixed;z-index:6;bottom:14px;left:0;right:0;display:flex;justify-content:space-between;padding:0 12px;pointer-events:none}
+.grp{display:flex;gap:8px;pointer-events:auto}
+button{width:58px;height:58px;border:2px solid #00cfff;border-radius:13px;background:#101820e8;color:white;font-size:23px;touch-action:none}
+button:active{background:#087b9a}
+#cameraBtns{position:fixed;z-index:6;bottom:88px;right:12px;display:flex;gap:7px}
+#cameraBtns button{width:auto;height:39px;padding:0 11px;font-size:12px}
+#note{position:fixed;bottom:88px;left:12px;z-index:5;background:#101820cc;color:white;padding:7px 9px;border-radius:7px;font-size:11px}
 </style>
 </head>
 <body>
-<div id="hud"><strong>EURO TRUCK PRO</strong><div id="speed">0 km/h</div><div id="gear">VITESSE : N</div></div>
-<div id="help">CAMION 3D<br>▲ Avancer<br>▼ Reculer<br>◀ ▶ Tourner<br>Caméra arrière latérale</div>
-<div id="note">Maintiens les boutons pour conduire</div>
-<div id="controls">
- <div class="group"><button id="left">◀</button><button id="right">▶</button></div>
- <div class="group"><button id="back">▼</button><button id="forward">▲</button></div>
-</div>
 <div id="game"></div>
+<div id="hud"><b>EURO TRUCK PRO</b><div id="speed">0 km/h</div><div id="gear">VITESSE : N</div></div>
+<div id="help">CAMÉRA 3D<br>Glisse sur l'écran pour tourner autour du camion.<br>▲ Avancer · ▼ Reculer<br>◀ ▶ Tourner</div>
+<div id="note">Glisse un doigt sur l'écran pour changer la vue</div>
+<div id="cameraBtns"><button id="rear">Vue arrière</button><button id="side">Vue latérale</button><button id="front">Vue avant</button></div>
+<div id="controls"><div class="grp"><button id="left">◀</button><button id="right">▶</button></div><div class="grp"><button id="back">▼</button><button id="forward">▲</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
-if(!window.THREE){document.getElementById('note').textContent="Connexion requise pour charger le moteur 3D.";return;}
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x91d2f3);
-scene.fog=new THREE.Fog(0x91d2f3,100,360);
-const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,700);
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputEncoding=THREE.sRGBEncoding;
+if(!window.THREE){document.getElementById('note').textContent="Internet requis pour charger Three.js.";return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bcff0);scene.fog=new THREE.Fog(0x9bcff0,100,500);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,1000);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
 document.getElementById('game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe6f6ff,0x59634c,1.7));
-const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-35,60,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
-const M=(c,r=.65,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:metal});
-const blue=M(0x075ac7,.35,.25), blue2=M(0x0d78e8,.35,.2), white=M(0xe7edf1,.55), dark=M(0x17212b), tire=M(0x111315), metal=M(0x9ba8b2,.32,.7), glass=M(0x80c9e8,.2,.25), red=M(0xc81d27), amber=M(0xffb52e), black=M(0x07090b);
-function mesh(g,m,p,rot){let o=new THREE.Mesh(g,m);if(p)o.position.set(...p);if(rot)o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;return o}
-function box(parent,w,h,d,m,x,y,z){let o=mesh(new THREE.BoxGeometry(w,h,d),m,[x,y,z]);parent.add(o);return o}
-function cyl(parent,rad,len,m,x,y,z,axis='x'){let o=mesh(new THREE.CylinderGeometry(rad,rad,len,24),m,[x,y,z]);if(axis==='x')o.rotation.z=Math.PI/2;parent.add(o);return o}
-function wheel(parent,x,y,z){
- let t=mesh(new THREE.CylinderGeometry(.53,.53,.42,28),tire,[x,y,z],[0,0,Math.PI/2]);parent.add(t);
- cyl(parent,.29,.45,metal,x,y,z);cyl(parent,.12,.47,dark,x,y,z);
- for(let i=0;i<8;i++){let a=i*Math.PI/4;mesh(new THREE.SphereGeometry(.035,8,8),white,[x+(x<0?-.23:.23),y+Math.cos(a)*.19,z+Math.sin(a)*.19]);}
-}
+scene.add(new THREE.HemisphereLight(0xdff5ff,0x66734f,1.6));
+const sun=new THREE.DirectionalLight(0xfff2d7,2.5);sun.position.set(-40,70,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(c,r=.7,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const blue=mat(0x0860bc,.32,.25),blueLight=mat(0x167dd8,.3,.25),white=mat(0xe7e9e8,.55),dark=mat(0x20252a),rubber=mat(0x101214),chrome=mat(0x9eaeb7,.25,.8),glass=mat(0x78b8d6,.2,.35),red=mat(0xb82229),yellow=mat(0xffcf58);
+function add(g,m,p,rot){let o=new THREE.Mesh(g,m);o.position.set(...p);if(rot)o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function part(parent,g,m,p,rot){let o=new THREE.Mesh(g,m);o.position.set(...p);if(rot)o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function B(parent,w,h,d,m,x,y,z){return part(parent,new THREE.BoxGeometry(w,h,d),m,[x,y,z])}
+function wheel(parent,x,y,z){part(parent,new THREE.CylinderGeometry(.53,.53,.43,32),rubber,[x,y,z],[0,0,Math.PI/2]);part(parent,new THREE.CylinderGeometry(.29,.29,.46,24),chrome,[x,y,z],[0,0,Math.PI/2]);part(parent,new THREE.CylinderGeometry(.11,.11,.48,16),dark,[x,y,z],[0,0,Math.PI/2]);for(let i=0;i<8;i++){let a=i*Math.PI/4;part(parent,new THREE.SphereGeometry(.035,8,8),yellow,[x+(x<0?-.24:.24),y+Math.cos(a)*.2,z+Math.sin(a)*.2]);}}
 const truck=new THREE.Group();scene.add(truck);
-// Long chassis and trailer
-box(truck,2.35,.38,8.6,dark,0,1.18,.3);
-box(truck,2.65,.16,7.2,metal,0,1.45,1.25);
-// Trailer body with visible side panel and rear doors
-box(truck,2.55,2.8,6.7,white,0,3.05,1.25);
-box(truck,2.59,.18,6.75,metal,0,1.62,1.25);
-box(truck,2.58,.15,6.75,red,0,2.0,1.25);
-box(truck,2.58,.13,6.75,red,0,4.38,1.25);
-// rear door seams and latch bars
-box(truck,.035,2.45,.04,metal,-.55,3.05,4.62);
-box(truck,.035,2.45,.04,metal,.55,3.05,4.62);
-for(let x of [-.7,.7]){box(truck,.07,1.8,.08,metal,x,3.05,4.65);box(truck,.15,.12,.12,dark,x,3.65,4.7);box(truck,.15,.12,.12,dark,x,2.45,4.7);}
-// Trailer lower rails and wheels (paired axles)
-for(let x of [-1.25,1.25])for(let z of [2.4,3.35])wheel(truck,x,.57,z);
-// Tractor cab at front, with rounded-looking layered shape
-box(truck,2.38,.55,2.25,blue,0,1.75,-3.55);
-box(truck,2.2,1.55,1.85,blue,0,2.72,-3.55);
-box(truck,2.08,.7,1.25,blue2,0,3.75,-3.52);
-box(truck,1.8,.62,.07,glass,0,3.68,-4.18);
-box(truck,.07,.62,.75,glass,-1.13,3.22,-3.55);
-box(truck,.07,.62,.75,glass,1.13,3.22,-3.55);
-// Side doors, handles, mirrors
+// Tractor chassis
+B(truck,2.4,.42,8.5,dark,0,1.15,.25);B(truck,2.3,.18,7.8,chrome,0,1.42,.3);
+// Trailer body, roof, trim, rear doors
+B(truck,2.65,2.9,7.15,white,0,3.15,1.3);B(truck,2.72,.12,7.22,chrome,0,4.62,1.3);B(truck,2.7,.16,7.2,red,0,1.72,1.3);
+for(let s of [-1,1])B(truck,.045,2.65,.05,chrome,s*1.28,3.15,4.92);
+B(truck,.05,2.65,.05,chrome,0,3.15,4.92);
+for(let x of [-.72,.72]){B(truck,.08,2.1,.08,chrome,x,3.15,4.96);B(truck,.16,.12,.12,dark,x,3.85,5.0);B(truck,.16,.12,.12,dark,x,2.45,5.0);}
+for(let s of [-1,1])for(let z of [2.35,3.35])wheel(truck,s*1.28,.58,z);
+// Cab, sloped-style front structure and roof
+B(truck,2.38,.55,2.45,blue,0,1.72,-3.45);
+B(truck,2.2,1.45,1.95,blue,0,2.65,-3.5);
+B(truck,2.08,.62,1.42,blueLight,0,3.66,-3.48);
+B(truck,1.82,.66,.08,glass,0,3.57,-4.22);
 for(let s of [-1,1]){
- box(truck,.04,.85,.8,blue2,s*1.2,2.55,-3.5);
- box(truck,.06,.06,.22,metal,s*1.23,2.85,-3.7);
- box(truck,.12,.18,.12,dark,s*1.35,3.25,-4.0);
- box(truck,.12,.38,.12,metal,s*1.35,3.45,-4.0);
- box(truck,.28,.22,.18,glass,s*1.52,3.48,-4.02);
+ B(truck,.07,.65,.8,glass,s*1.13,3.15,-3.48);
+ B(truck,.07,.7,.85,blueLight,s*1.2,2.5,-3.45);
+ B(truck,.07,.07,.22,chrome,s*1.23,2.78,-3.72);
+ B(truck,.12,.42,.12,dark,s*1.38,3.38,-4.02);
+ B(truck,.28,.22,.18,glass,s*1.52,3.42,-4.03);
+ B(truck,.38,.24,.12,yellow,s*.88,2.08,-4.42);
+ B(truck,.25,.4,.12,white,s*.98,2.5,-4.42);
+ B(truck,.28,.12,.12,red,s*1.0,1.42,-4.4);
+ wheel(truck,s*1.28,.58,-3.0);
+ B(truck,.18,.75,.9,dark,s*1.28,1.1,-3.0);
 }
-// Grille and front bumper, headlights
-box(truck,1.05,.55,.08,dark,0,2.15,-4.5);
-for(let y of [2.05,2.2,2.35])box(truck,.85,.035,.1,metal,0,y,-4.56);
-box(truck,2.4,.3,.3,metal,0,1.55,-4.48);
-for(let s of [-1,1]){
- box(truck,.38,.27,.12,amber,s*.86,2.15,-4.5);
- box(truck,.27,.36,.12,white,s*.98,2.55,-4.5);
- box(truck,.3,.1,.1,red,s*1.0,1.4,-4.48);
+// Grille and bumper details
+B(truck,1.05,.58,.08,dark,0,2.13,-4.46);for(let y=1.95;y<2.4;y+=.12)B(truck,.85,.035,.1,chrome,0,y,-4.52);
+B(truck,2.4,.3,.32,chrome,0,1.52,-4.45);
+B(truck,.45,.08,.08,blueLight,0,2.85,-4.4);
+part(truck,new THREE.CylinderGeometry(.1,.13,1.0,16),chrome,[-1,2.1,-2.35]);
+// Road with textured asphalt canvas
+const asphalt=document.createElement('canvas');asphalt.width=512;asphalt.height=512;let ctx=asphalt.getContext('2d');ctx.fillStyle='#45494d';ctx.fillRect(0,0,512,512);for(let i=0;i<7000;i++){let v=Math.random()*70;ctx.fillStyle=`rgba(${v+80},${v+80},${v+80},${Math.random()*.18})`;ctx.fillRect(Math.random()*512,Math.random()*512,1.5,1.5);}
+const tex=new THREE.CanvasTexture(asphalt);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2,80);tex.colorSpace=THREE.SRGBColorSpace;
+add(new THREE.PlaneGeometry(16,900),new THREE.MeshStandardMaterial({map:tex,roughness:1}),[0,-.1,0],[-Math.PI/2,0,0]);
+const grass=mat(0x527e3c);add(new THREE.PlaneGeometry(900,900),grass,[0,-.2,0],[-Math.PI/2,0,0]);
+B(scene,.18,.04,900,white,-7.7,.01,0);B(scene,.18,.04,900,white,7.7,.01,0);
+for(let z=-440;z<450;z+=14)B(scene,.18,.035,6,white,0,.02,z);
+// Procedural leafy trees: trunk and several round foliage clusters instead of cones
+for(let z=-430;z<450;z+=20)for(let s of [-1,1]){
+ let x=s*(12+Math.random()*16),h=2.2+Math.random()*2;
+ part(scene,new THREE.CylinderGeometry(.16,.28,h,10),mat(0x65472c),[x,h/2,z]);
+ for(let i=0;i<5;i++){let a=i*1.25;part(scene,new THREE.SphereGeometry(1.1+Math.random()*.5,12,10),mat([0x2e6633,0x3d7b3a,0x477e42][i%3]),[x+Math.cos(a)*.65,h+Math.sin(a)*.55,z+Math.sin(a)*.65]);}
 }
-// front tractor wheels, mudguards
-for(let s of [-1,1]){
- wheel(truck,s*1.27,.58,-3.05);
- box(truck,.18,.7,.9,dark,s*1.28,1.1,-3.05);
+// Small roadside buildings with windows, positioned at intervals
+for(let z=-350;z<370;z+=75)for(let s of [-1,1]){
+ let x=s*(28+Math.random()*15),w=5+Math.random()*5,h=5+Math.random()*9,d=5+Math.random()*6;
+ let color=[0xc3b49a,0xb6b9b7,0xd3c7b3][Math.floor(Math.random()*3)];
+ B(scene,w,h,d,mat(color),x,h/2,z);
+ B(scene,w*1.05,.35,d*1.05,mat(0x754638),x,h+.15,z);
+ for(let yy=2;yy<h-1;yy+=2.4)for(let xx=-w/3;xx<w/3;xx+=w/2.5)B(scene,.75,.8,.08,glass,x+xx,yy,z-d/2-.05);
 }
-// Exhaust stack
-cyl(truck,.11,.95,metal,-1.0,2.15,-2.35,'y');
-cyl(truck,.14,.12,dark,-1.0,2.65,-2.35,'y');
-// Ground, road, lane lines and shoulder
-const ground=mesh(new THREE.PlaneGeometry(700,700),M(0x6e9c56),[0,-.12,0],[-Math.PI/2,0,0]);scene.add(ground);
-box(scene,14,.08,700,M(0x343b42),0,0,0);
-box(scene,.22,.025,700,M(0xffffff),-6.7,.06,0);box(scene,.22,.025,700,M(0xffffff),6.7,.06,0);
-for(let z=-330;z<350;z+=13)box(scene,.18,.035,5.8,white,0,.07,z);
-for(let s of [-1,1])for(let z=-320;z<340;z+=23){
- let x=s*(11+Math.random()*12);
- cyl(scene,.2,1.6,M(0x72502e),x,.8,z,'y');
- let crown=mesh(new THREE.ConeGeometry(1.7,3.8,9),M([0x28743b,0x348c45,0x1e6332][Math.floor(Math.random()*3)]),[x,3,z]);scene.add(crown);
-}
-// distant simple buildings along roadside
-for(let z=-250;z<280;z+=65)for(let s of [-1,1]){
- let h=4+Math.random()*7,w=4+Math.random()*4;
- box(scene,w,h,w,M(0xc8b7a0),s*(22+Math.random()*9),h/2,z+Math.random()*20);
- box(scene,w*.8,.35,w*.8,M(0x8c4436),s*(22+Math.random()*9),h+.15,z+Math.random()*20);
-}
-// Driving controls
-const keys={f:false,b:false,l:false,r:false};
-function bind(id,k){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));}
+// Camera orbit by touch drag or mouse; presets
+let yaw=0.55,pitch=.28,dist=15,targetHeight=2.1;
+function preset(name){if(name==='rear'){yaw=0;pitch=.25;dist=16;}if(name==='side'){yaw=1.55;pitch=.22;dist=14;}if(name==='front'){yaw=Math.PI;pitch=.2;dist=15;}}
+document.getElementById('rear').onclick=()=>preset('rear');document.getElementById('side').onclick=()=>preset('side');document.getElementById('front').onclick=()=>preset('front');
+let dragging=false,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.008;pitch=Math.max(-.05,Math.min(1.05,pitch+(e.clientY-lastY)*.006));lastX=e.clientX;lastY=e.clientY;});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
+renderer.domElement.addEventListener('wheel',e=>dist=Math.max(7,Math.min(32,dist+e.deltaY*.025)));
+const keys={f:false,b:false,l:false,r:false};function bind(id,k){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys[k]=false));}
 bind('forward','f');bind('back','b');bind('left','l');bind('right','r');
 addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')keys.f=true;if(e.key==='ArrowDown'||e.key==='s')keys.b=true;if(e.key==='ArrowLeft'||e.key==='a')keys.l=true;if(e.key==='ArrowRight'||e.key==='d')keys.r=true;});
 addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='w')keys.f=false;if(e.key==='ArrowDown'||e.key==='s')keys.b=false;if(e.key==='ArrowLeft'||e.key==='a')keys.l=false;if(e.key==='ArrowRight'||e.key==='d')keys.r=false;});
-let speed=0;const clock=new THREE.Clock();
-function animate(){
- requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);
- if(keys.f)speed=Math.min(speed+8*dt,30);else if(keys.b)speed=Math.max(speed-12*dt,-9);else speed*=Math.pow(.96,dt*60);
- if(Math.abs(speed)<.06)speed=0;
- if(keys.l)truck.rotation.y+=.55*dt*(speed>=0?1:-1);
- if(keys.r)truck.rotation.y-=.55*dt*(speed>=0?1:-1);
- truck.position.x+=Math.sin(truck.rotation.y)*speed*dt;
- truck.position.z-=Math.cos(truck.rotation.y)*speed*dt;
- // Offset camera shows trailer, cab and one side together
- let offset=new THREE.Vector3(8,7.5,13).applyAxisAngle(new THREE.Vector3(0,1,0),truck.rotation.y);
- camera.position.lerp(truck.position.clone().add(offset),.07);
- camera.lookAt(truck.position.x,truck.position.y+1.9,truck.position.z-1.0);
- document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';
- document.getElementById('gear').textContent='VITESSE : '+(speed===0?'N':speed>0?'D':'R');
+let speed=0,clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);
+ if(keys.f)speed=Math.min(speed+8*dt,30);else if(keys.b)speed=Math.max(speed-11*dt,-8);else speed*=Math.pow(.95,dt*60);
+ if(Math.abs(speed)<.05)speed=0;
+ if(keys.l)truck.rotation.y+=.6*dt*(speed>=0?1:-1);if(keys.r)truck.rotation.y-=.6*dt*(speed>=0?1:-1);
+ truck.position.x+=Math.sin(truck.rotation.y)*speed*dt;truck.position.z-=Math.cos(truck.rotation.y)*speed*dt;
+ let off=new THREE.Vector3(Math.sin(yaw)*dist,3+pitch*9,Math.cos(yaw)*dist);
+ camera.position.lerp(truck.position.clone().add(off),.12);camera.lookAt(truck.position.x,truck.position.y+targetHeight,truck.position.z);
+ document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';document.getElementById('gear').textContent='VITESSE : '+(speed===0?'N':speed>0?'D':'R');
  renderer.render(scene,camera);
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-animate();
+preset('rear');animate();
 })();
 </script>
 </body>
